@@ -84,6 +84,16 @@ describe("ResilientImage", () => {
     expect(image.props).toMatchObject({ src: listingPhoto, unoptimized: false });
   });
 
+  it.each(["jpeg", "JPG"])("serves backfilled thumbnails for legacy .%s originals", (extension) => {
+    const image = ResilientImage({
+      src: listingPhoto.replace(".jpg", `.${extension}`),
+      thumbnailSrc,
+      alt: "Listing",
+      fill: true,
+    });
+    expect(getImageProps(image.props).props.src).toBe(thumbnailSrc);
+  });
+
   it("does not load a thumbnail from another host or for a different original", () => {
     for (const invalidThumbnail of [
       thumbnailSrc.replace(storageOrigin, "https://example.com"),
