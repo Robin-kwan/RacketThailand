@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { createSupabaseServerClient } from "@/lib/supabase-server";
 import { getSupabaseAdminClient } from "@/lib/supabase-admin";
+import { listingPhotoUrls } from "@/lib/listing-photo";
 
 const COURT_BUCKET =
   process.env.NEXT_PUBLIC_SUPABASE_COURT_BUCKET || "court-images";
@@ -24,7 +25,7 @@ async function requirePhotoPermission(photoId: string) {
 
   const { data: photo } = await supabase
     .from("court_photos")
-    .select("id,court_id,image_url")
+    .select("id,court_id,image_url,thumbnail_url")
     .eq("id", photoId)
     .single();
 
@@ -83,9 +84,11 @@ export async function DELETE(
     );
   }
 
-  const path = extractStoragePath(photo?.image_url ?? null);
-  if (path) {
-    await getSupabaseAdminClient().storage.from(COURT_BUCKET).remove([path]);
+  const paths = listingPhotoUrls(photo)
+    .map(extractStoragePath)
+    .filter((path): path is string => Boolean(path));
+  if (paths.length > 0) {
+    await getSupabaseAdminClient().storage.from(COURT_BUCKET).remove(paths);
   }
 
   return NextResponse.json({ ok: true });

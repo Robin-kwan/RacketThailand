@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getSportMeta } from "@/data/sportMeta";
+import { pickListingPhoto } from "@/lib/listing-photo";
 import {
   buildLocalizedPath,
   getTranslator,
@@ -275,61 +276,59 @@ export async function LocationDiscoveryPage({
           <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
             {courts.map((court) => {
               const priceSummary = courtPriceSummary(court.price_note);
-              const photo =
-                court.court_photos?.find((item) => item.is_primary)?.image_url ??
-                court.court_photos?.[0]?.image_url;
+              const photo = pickListingPhoto(court.court_photos);
               return (
                 <CourtCard
-                key={court.id}
-                name={
-                  court.name ??
-                  t("courtFinder.title", { sport: meta.name[locale] })
-                }
-                href={buildLocalizedPath(
-                  `/courts/${court.id}?sport=${meta.code}`,
-                  locale,
-                )}
-                imageUrl={photo ?? meta.coverImage}
-                imagePlaceholderLabel={photo ? undefined : t("courtFinder.noPhoto")}
-                imageAspectClass="aspect-[8/5]"
-                location={[court.district, court.province]
-                  .filter(Boolean)
-                  .join(", ")}
-                details={priceSummary ? [`${t("courtFinder.price")}: ${priceSummary}`] : []}
-                openInNewTab={false}
+                  key={court.id}
+                  name={
+                    court.name ??
+                    t("courtFinder.title", { sport: meta.name[locale] })
+                  }
+                  href={buildLocalizedPath(
+                    `/courts/${court.id}?sport=${meta.code}`,
+                    locale,
+                  )}
+                  imageUrl={photo?.image_url ?? meta.coverImage}
+                  thumbnailUrl={photo?.thumbnail_url}
+                  imagePlaceholderLabel={photo?.image_url ? undefined : t("courtFinder.noPhoto")}
+                  imageAspectClass="aspect-[8/5]"
+                  location={[court.district, court.province]
+                    .filter(Boolean)
+                    .join(", ")}
+                  details={priceSummary ? [`${t("courtFinder.price")}: ${priceSummary}`] : []}
+                  openInNewTab={false}
                 />
               );
             })}
-            {groups.map((group) => (
-              <GroupCard
-                key={group.id}
-                name={group.name ?? data.title}
-                href={buildLocalizedPath(
-                  `/groups/${group.id}?sport=${meta.code}`,
-                  locale,
-                )}
-                imageUrl={
-                  group.group_photos?.find((photo) => photo.is_primary)
-                    ?.image_url ??
-                  group.group_photos?.[0]?.image_url ??
-                  meta.coverImage
-                }
-                description={group.description}
-                location={location.name[locale]}
-                sessions={getLocationGroupSessions(
-                  group.group_sessions ?? [],
-                  group.group_events ?? [],
-                  location,
-                )}
-                playFormat={group.play_format}
-                allowWalkIn={group.allow_walk_in}
-                dayLabels={dayLabels}
-                scheduleAnytime={t("groupFinder.scheduleAnytime")}
-                locale={locale}
-                courtSportCode={meta.code}
-                showSessions
-              />
-            ))}
+            {groups.map((group) => {
+              const photo = pickListingPhoto(group.group_photos);
+              return (
+                <GroupCard
+                  key={group.id}
+                  name={group.name ?? data.title}
+                  href={buildLocalizedPath(
+                    `/groups/${group.id}?sport=${meta.code}`,
+                    locale,
+                  )}
+                  imageUrl={photo?.image_url ?? meta.coverImage}
+                  thumbnailUrl={photo?.thumbnail_url}
+                  description={group.description}
+                  location={location.name[locale]}
+                  sessions={getLocationGroupSessions(
+                    group.group_sessions ?? [],
+                    group.group_events ?? [],
+                    location,
+                  )}
+                  playFormat={group.play_format}
+                  allowWalkIn={group.allow_walk_in}
+                  dayLabels={dayLabels}
+                  scheduleAnytime={t("groupFinder.scheduleAnytime")}
+                  locale={locale}
+                  courtSportCode={meta.code}
+                  showSessions
+                />
+              );
+            })}
           </div>
           {data.totalPages > 1 && (
             <nav

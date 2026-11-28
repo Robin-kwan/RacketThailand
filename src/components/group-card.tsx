@@ -28,6 +28,7 @@ type GroupCardProps = {
   name: string;
   href?: string | null;
   imageUrl: string;
+  thumbnailUrl?: string | null;
   imageAlt?: string;
   description?: string | null;
   location?: string | null;
@@ -208,6 +209,7 @@ export function GroupCard({
   name,
   href,
   imageUrl,
+  thumbnailUrl,
   imageAlt,
   description,
   location,
@@ -281,6 +283,7 @@ export function GroupCard({
         <div className={`relative ${imageAspectClass} w-full`}>
           <Image
             src={imageUrl}
+            thumbnailSrc={thumbnailUrl}
             alt={imageAlt ?? name ?? fallbackGroupPhotoAlt}
             fill
             sizes="(max-width: 640px) calc(100vw - 3rem), (max-width: 1024px) 50vw, 33vw"

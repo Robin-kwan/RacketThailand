@@ -1,4 +1,5 @@
 import type { Locale } from "@/lib/i18n";
+import type { ListingPhoto } from "@/lib/listing-photo";
 import { isPublishedGroupStatus } from "@/lib/group-status";
 import { getSupabaseAdminClient } from "@/lib/supabase-admin";
 import { supabaseSelect } from "@/lib/supabaseRest";
@@ -40,7 +41,7 @@ export type CourtRecord = {
   updated_at?: string | null;
   is_active?: boolean | null;
   created_by?: string | null;
-  court_photos?: { image_url: string | null; is_primary: boolean | null }[];
+  court_photos?: ListingPhoto[];
   latitude?: number | null;
   longitude?: number | null;
   distance_km?: number | null;
@@ -361,7 +362,7 @@ export async function fetchCourtsBySport(
             "courts",
             {
               select:
-                "id,name,description,address,district,province,district_id,province_id,price_note,opening_hours,phone,line_id,website_url,google_place_id,created_at,updated_at,is_active,latitude:lat,longitude:lng,court_photos(image_url,is_primary)",
+                "id,name,description,address,district,province,district_id,province_id,price_note,opening_hours,phone,line_id,website_url,google_place_id,created_at,updated_at,is_active,latitude:lat,longitude:lng,court_photos(image_url,is_primary,thumbnail_url)",
               id: `in.(${courtIds.join(",")})`,
             },
             { preferCount: false },
@@ -408,7 +409,7 @@ export async function fetchCourtsBySport(
 
   const params: Record<string, string> = {
     select:
-      "id,name,description,address,district,province,district_id,province_id,price_note,phone,line_id,website_url,google_place_id,created_at,updated_at,is_active,latitude:lat,longitude:lng,court_photos(image_url,is_primary)",
+      "id,name,description,address,district,province,district_id,province_id,price_note,phone,line_id,website_url,google_place_id,created_at,updated_at,is_active,latitude:lat,longitude:lng,court_photos(image_url,is_primary,thumbnail_url)",
     is_active: "eq.true",
     order: "created_at.desc",
   };
@@ -468,7 +469,7 @@ export async function fetchCourtsBySport(
 export async function fetchPublicCourtsByIds(ids: string[], locale: Locale) {
   if (ids.length === 0) return [];
   const { data } = await supabaseSelect<CourtRecord>("courts", {
-    select: "id,name,description,address,district,province,district_id,province_id,price_note,court_photos(image_url,is_primary)",
+    select: "id,name,description,address,district,province,district_id,province_id,price_note,court_photos(image_url,is_primary,thumbnail_url)",
     id: `in.(${ids.join(",")})`,
     is_active: "eq.true",
     order: "id.asc",

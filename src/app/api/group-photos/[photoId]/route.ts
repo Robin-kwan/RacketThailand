@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { getSupabaseAdminClient } from "@/lib/supabase-admin";
 import { createSupabaseServerClient } from "@/lib/supabase-server";
+import { listingPhotoUrls } from "@/lib/listing-photo";
 
 const GROUP_BUCKET =
   process.env.NEXT_PUBLIC_SUPABASE_GROUP_BUCKET || "group-images";
@@ -9,6 +10,7 @@ type GroupPhotoRow = {
   id: string;
   group_id: string;
   image_url: string | null;
+  thumbnail_url: string | null;
 };
 
 async function requirePhotoPermission(photoId: string) {
@@ -31,7 +33,7 @@ async function requirePhotoPermission(photoId: string) {
 
   const { data: photo } = await adminSupabase
     .from("group_photos")
-    .select("id,group_id,image_url")
+    .select("id,group_id,image_url,thumbnail_url")
     .eq("id", photoId)
     .single();
   const typedPhoto = photo as GroupPhotoRow | null;
@@ -97,9 +99,11 @@ export async function DELETE(
     );
   }
 
-  const path = extractStoragePath(photo?.image_url ?? null);
-  if (path) {
-    await adminSupabase.storage.from(GROUP_BUCKET).remove([path]);
+  const paths = listingPhotoUrls(photo)
+    .map(extractStoragePath)
+    .filter((path): path is string => Boolean(path));
+  if (paths.length > 0) {
+    await adminSupabase.storage.from(GROUP_BUCKET).remove(paths);
   }
 
   return NextResponse.json({ ok: true });
