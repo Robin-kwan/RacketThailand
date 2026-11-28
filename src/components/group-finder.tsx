@@ -23,6 +23,7 @@ import { DatePickerField } from "@/components/date-picker-field";
 import { getThailandTodayDateString } from "@/lib/date-format";
 import type { GroupContributionAction } from "@/lib/group-contribution";
 import { formatDateInputForDisplay } from "@/lib/date-format";
+import { pickListingPhoto } from "@/lib/listing-photo";
 import {
   FinderFilterButton,
   FinderFilterChip,
@@ -1220,11 +1221,7 @@ export function GroupFinder({
           <div className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 md:gap-5">
             {displayedGroups.map((entry) => {
               const { group, distanceKm, nearestCourt } = entry;
-              const primaryPhoto =
-                group.group_photos?.find((photo) => photo.is_primary)
-                  ?.image_url ??
-                group.group_photos?.[0]?.image_url ??
-                fallbackImage;
+              const primaryPhoto = pickListingPhoto(group.group_photos);
               const groupHref = buildLocalizedPath(
                 `/groups/${group.id}`,
                 locale,
@@ -1258,7 +1255,8 @@ export function GroupFinder({
                   key={group.id}
                   href={groupHref}
                   name={group.name ?? fallbackGroupName}
-                  imageUrl={primaryPhoto}
+                  imageUrl={primaryPhoto?.image_url ?? fallbackImage}
+                  thumbnailUrl={primaryPhoto?.thumbnail_url}
                   imageAlt={group.name ?? fallbackGroupPhotoAlt}
                   description={group.description}
                   sessions={cardSessions}

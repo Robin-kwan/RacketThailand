@@ -2,6 +2,7 @@ import { promises as fs } from "fs";
 import path from "path";
 import { getSupabaseAdminClient } from "@/lib/supabase-admin";
 import { syncCourtGroupLinks } from "@/server/groupSessions";
+import { GROUP_PHOTO_BUCKET, uploadListingPhoto } from "@/server/listing-photo-upload";
 
 const GROUP_IMPORT_WORKFLOWS = {
   badminton: {
@@ -38,8 +39,6 @@ function resolveAutomationRunsDir(sportCode: GroupImportSportCode) {
   );
 }
 
-const GROUP_BUCKET =
-  process.env.NEXT_PUBLIC_SUPABASE_GROUP_BUCKET || "group-images";
 
 const DAY_PATTERNS: Array<{ day: string; patterns: string[] }> = [
   {
@@ -799,37 +798,30 @@ async function uploadGroupImages(
     const sourcePath = path.join(imageDirectory, filename);
     try {
       const buffer = await fs.readFile(sourcePath);
-      const extension = path.extname(filename) || ".jpg";
-      const storagePath = `${groupId}/${Date.now()}-${index}${extension}`;
-      const contentType = getContentType(filename);
-
-      const { error: uploadError } = await supabase.storage
-        .from(GROUP_BUCKET)
-        .upload(storagePath, buffer, {
-          contentType,
-          upsert: true,
-        });
-
-      if (uploadError) {
-        warnings.push(`Failed to upload ${filename}: ${uploadError.message}`);
+      const upload = await uploadListingPhoto(
+        supabase,
+        GROUP_PHOTO_BUCKET,
+        groupId,
+        buffer,
+        getContentType(filename),
+      );
+      if (!upload.photo) {
+        warnings.push(`Failed to upload ${filename}: ${upload.error}`);
         continue;
       }
-
-      const {
-        data: { publicUrl },
-      } = supabase.storage.from(GROUP_BUCKET).getPublicUrl(storagePath);
 
       const { error: insertPhotoError } = await supabase
         .from("group_photos")
         .insert({
           group_id: groupId,
-          image_url: publicUrl,
+          ...upload.photo,
           is_primary: index === 0,
         });
 
       if (insertPhotoError) {
+        await upload.remove();
         warnings.push(
-          `Uploaded ${filename} but could not save photo row: ${insertPhotoError.message}`,
+          `Could not save photo row for ${filename}: ${insertPhotoError.message}`,
         );
         continue;
       }

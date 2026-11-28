@@ -2,7 +2,6 @@
 
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { createSupabaseBrowserClient } from "@/lib/supabase-browser";
 import { track } from "@vercel/analytics";
 import { MultiImageInput } from "@/components/multi-image-input";
 import { LineQrUploader } from "@/components/line-qr-uploader";
@@ -41,8 +40,6 @@ type GroupCreationFormProps = {
   confirmNewGroup?: boolean;
 };
 
-const GROUP_BUCKET =
-  process.env.NEXT_PUBLIC_SUPABASE_GROUP_BUCKET || "group-images";
 export function GroupCreationForm({
   sports,
   courts,
@@ -55,7 +52,6 @@ export function GroupCreationForm({
   confirmNewGroup = false,
 }: GroupCreationFormProps) {
   const router = useRouter();
-  const supabase = useMemo(() => createSupabaseBrowserClient(), []);
   const [images, setImages] = useState<File[]>([]);
   const [lineQrFile, setLineQrFile] = useState<File | null>(null);
   const [lineQrPreview, setLineQrPreview] = useState<string | null>(null);
@@ -166,32 +162,18 @@ export function GroupCreationForm({
     const groupId = data?.groupId as string | undefined;
     if (groupId && images.length > 0) {
       for (let index = 0; index < images.length; index += 1) {
-        const file = images[index];
-        const ext = file.name.split(".").pop();
-        const filePath = `${groupId}/${Date.now()}-${index}.${ext ?? "jpg"}`;
-        const { error: uploadError } = await supabase.storage
-          .from(GROUP_BUCKET)
-          .upload(filePath, file, {
-            cacheControl: "3600",
-            upsert: true,
-            contentType: file.type,
-          });
-        if (uploadError) {
-          showToast({ variant: "error", message: uploadError.message });
-          continue;
-        }
-        const {
-          data: { publicUrl },
-        } = supabase.storage.from(GROUP_BUCKET).getPublicUrl(filePath);
-        await fetch("/api/groups/photos", {
+        const photoForm = new FormData();
+        photoForm.set("groupId", groupId);
+        photoForm.set("file", images[index]);
+        photoForm.set("isPrimary", String(index === 0));
+        const photoResponse = await fetch("/api/groups/photos", {
           method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            groupId,
-            imageUrl: publicUrl,
-            isPrimary: index === 0,
-          }),
-        });
+          body: photoForm,
+        }).catch(() => null);
+        if (!photoResponse?.ok) {
+          const photoData = await photoResponse?.json().catch(() => null);
+          showToast({ variant: "error", message: photoData?.error || copy.error });
+        }
       }
     }
 

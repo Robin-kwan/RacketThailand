@@ -1,5 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { getSupabaseAdminClient } from "@/lib/supabase-admin";
+import { listingPhotoUrls } from "@/lib/listing-photo";
 
 const COURT_BUCKET =
   process.env.NEXT_PUBLIC_SUPABASE_COURT_BUCKET || "court-images";
@@ -101,7 +102,7 @@ export async function deleteCourtWithAssets(courtId: string): Promise<DeleteResu
 
   const { data: photos, error: photosError } = await supabase
     .from("court_photos")
-    .select("image_url")
+    .select("image_url,thumbnail_url")
     .eq("court_id", courtId);
 
   if (photosError) {
@@ -110,7 +111,7 @@ export async function deleteCourtWithAssets(courtId: string): Promise<DeleteResu
 
   const storageError = await removeCourtAssets(
     supabase,
-    (photos ?? []).map((photo) => photo.image_url ?? null),
+    (photos ?? []).flatMap(listingPhotoUrls),
     court.line_qr_url ?? null,
   );
 
@@ -158,7 +159,7 @@ export async function deleteGroupWithAssets(groupId: string): Promise<DeleteResu
 
   const { data: photos, error: photosError } = await supabase
     .from("group_photos")
-    .select("image_url")
+    .select("image_url,thumbnail_url")
     .eq("group_id", groupId);
 
   if (photosError) {
@@ -167,7 +168,7 @@ export async function deleteGroupWithAssets(groupId: string): Promise<DeleteResu
 
   const storageError = await removeGroupAssets(
     supabase,
-    (photos ?? []).map((photo) => photo.image_url ?? null),
+    (photos ?? []).flatMap(listingPhotoUrls),
     group.line_qr_url ?? null,
   );
 

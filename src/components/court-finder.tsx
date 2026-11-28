@@ -11,6 +11,7 @@ import { BaseSelect } from "@/components/base-select";
 import { NearbyMap } from "@/components/nearby-map";
 import { CourtCard } from "@/components/court-card";
 import { courtPriceSummary } from "@/lib/court-price-summary";
+import { pickListingPhoto } from "@/lib/listing-photo";
 import { TimePickerField } from "@/components/time-picker-field";
 import {
   FinderFilterButton,
@@ -781,9 +782,7 @@ export function CourtFinder({
         <>
           <div className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-3 md:gap-5">
             {displayedCourts.map(({ court, distanceKm }) => {
-              const photo =
-                court.court_photos?.find((p) => p.is_primary)?.image_url ??
-                court.court_photos?.[0]?.image_url;
+              const photo = pickListingPhoto(court.court_photos);
               const locationText = court.district ?? "";
               const priceSummary = courtPriceSummary(court.price_note);
               const distanceLabel =
@@ -795,9 +794,10 @@ export function CourtFinder({
                   key={court.id}
                   href={buildCourtHref(court.id)}
                   name={court.name ?? fallbackCourtName}
-                  imageUrl={photo ?? `/sports/${sportCode}.png`}
+                  imageUrl={photo?.image_url ?? `/sports/${sportCode}.png`}
+                  thumbnailUrl={photo?.thumbnail_url}
                   imageAlt={court.name ?? fallbackCourtImageAlt}
-                  imagePlaceholderLabel={photo ? undefined : copy.noPhotoLabel}
+                  imagePlaceholderLabel={photo?.image_url ? undefined : copy.noPhotoLabel}
                   imageAspectClass="aspect-[8/5]"
                   location={locationText}
                   details={priceSummary ? [`${copy.priceLabel}: ${priceSummary}`] : []}

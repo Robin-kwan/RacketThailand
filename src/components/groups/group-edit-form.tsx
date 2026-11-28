@@ -3,7 +3,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { LoaderCircle, Plus } from "lucide-react";
-import { createSupabaseBrowserClient } from "@/lib/supabase-browser";
 import { buildLocalizedPath, type Locale } from "@/lib/i18n";
 import { showToast } from "@/components/toaster";
 import {
@@ -72,8 +71,6 @@ type GroupEditFormProps = {
   copy: GroupEditCopy;
 };
 
-const GROUP_BUCKET =
-  process.env.NEXT_PUBLIC_SUPABASE_GROUP_BUCKET || "group-images";
 export function GroupEditForm({
   group,
   sports,
@@ -84,7 +81,6 @@ export function GroupEditForm({
   copy,
 }: GroupEditFormProps) {
   const router = useRouter();
-  const supabase = useMemo(() => createSupabaseBrowserClient(), []);
   const [photos, setPhotos] = useState<EditablePhoto[]>(
     (existingPhotos ?? []).map((photo) => ({
       ...photo,
@@ -381,32 +377,12 @@ export function GroupEditForm({
 
     for (const photo of newPhotos) {
       if (!photo.file) continue;
-      const file = photo.file;
-      const ext = file.name.split(".").pop();
-      const filePath = `${group.id}/${Date.now()}-${Math.random()
-        .toString(36)
-        .slice(2)}.${ext ?? "jpg"}`;
-      const { error: uploadError } = await supabase.storage
-        .from(GROUP_BUCKET)
-        .upload(filePath, file, {
-          cacheControl: "3600",
-          upsert: true,
-          contentType: file.type,
-        });
-      if (uploadError) {
-        throw new Error(uploadError.message);
-      }
-      const {
-        data: { publicUrl },
-      } = supabase.storage.from(GROUP_BUCKET).getPublicUrl(filePath);
+      const photoForm = new FormData();
+      photoForm.set("groupId", group.id);
+      photoForm.set("file", photo.file);
       const uploadResponse = await fetch("/api/groups/photos", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          groupId: group.id,
-          imageUrl: publicUrl,
-          isPrimary: false,
-        }),
+        body: photoForm,
       });
       const uploadData = await uploadResponse.json().catch(() => null);
       if (!uploadResponse.ok || !uploadData?.photo) {
@@ -414,7 +390,7 @@ export function GroupEditForm({
       }
       uploadedMap.set(photo.id, {
         id: uploadData.photo.id,
-        image_url: publicUrl,
+        image_url: uploadData.photo.image_url,
         is_primary: uploadData.photo.is_primary,
       });
       if (photo.image_url) {

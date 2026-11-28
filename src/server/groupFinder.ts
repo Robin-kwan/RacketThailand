@@ -1,4 +1,5 @@
 import type { Locale } from "@/lib/i18n";
+import type { ListingPhoto } from "@/lib/listing-photo";
 import { buildPostgrestIlikeTerm } from "@/lib/postgrest-search";
 import { isPublishedGroupStatus } from "@/lib/group-status";
 import {
@@ -17,10 +18,7 @@ import { buildActiveGroupEventsOrFilter } from "@/server/groupEvents";
 
 import { isActiveDiscoveryEvent, isGroupDiscoverable, nextGroupSessionTime } from "@/lib/group-discovery";
 
-export type GroupPhoto = {
-  image_url: string | null;
-  is_primary: boolean | null;
-};
+export type GroupPhoto = ListingPhoto;
 
 export type GroupSessionRecord = {
   day: string;
@@ -443,7 +441,7 @@ export async function fetchGroupsBySport(
 
   const params: Record<string, string> = {
     select:
-      "id,name,description,status,updated_at,play_format,player_amount,allow_walk_in,phone,line_id,group_photos(image_url,is_primary),group_sessions(day,start_time,end_time,court_id,courts(id,name,is_active,province,province_id,latitude:lat,longitude:lng,district,district_id)),court_groups(courts(id,name,province,province_id,latitude:lat,longitude:lng,district,district_id))",
+      "id,name,description,status,updated_at,play_format,player_amount,allow_walk_in,phone,line_id,group_photos(image_url,is_primary,thumbnail_url),group_sessions(day,start_time,end_time,court_id,courts(id,name,is_active,province,province_id,latitude:lat,longitude:lng,district,district_id)),court_groups(courts(id,name,province,province_id,latitude:lat,longitude:lng,district,district_id))",
       sport_id: `eq.${sportRow.id}`,
       status: "eq.published",
     order: "updated_at.desc.nullslast,id.asc",

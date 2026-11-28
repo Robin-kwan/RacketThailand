@@ -9,6 +9,7 @@ type CourtCardProps = {
   name: string;
   href?: string | null;
   imageUrl: string;
+  thumbnailUrl?: string | null;
   imageAlt?: string;
   imagePlaceholderLabel?: string;
   location?: string | null;
@@ -27,6 +28,7 @@ export function CourtCard({
   name,
   href,
   imageUrl,
+  thumbnailUrl,
   imageAlt,
   imagePlaceholderLabel,
   location,
@@ -65,6 +67,7 @@ export function CourtCard({
           ) : (
             <Image
               src={imageUrl}
+              thumbnailSrc={thumbnailUrl}
               alt={imageAlt ?? name ?? "Court image"}
               fill
               sizes="(max-width: 640px) calc(100vw - 3rem), (max-width: 1024px) 50vw, 33vw"

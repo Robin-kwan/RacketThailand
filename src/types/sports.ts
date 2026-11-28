@@ -8,6 +8,7 @@ export type SportFeatureCard = {
   subtitle: string;
   details: string[];
   imageUrl?: string | null;
+  thumbnailUrl?: string | null;
   location?: string | null;
   badgeLabel?: string | null;
   badgeColor?: string | null;

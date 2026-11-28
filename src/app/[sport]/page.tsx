@@ -196,6 +196,7 @@ function FeatureCarousel({
                         name={card.title}
                         href={href}
                         imageUrl={cover}
+                        thumbnailUrl={card.thumbnailUrl}
                         imageAlt={card.title}
                         dayLabels={dayLabels}
                         scheduleAnytime={subtitle}
@@ -216,6 +217,7 @@ function FeatureCarousel({
                         name={card.title}
                         href={href}
                         imageUrl={cover}
+                        thumbnailUrl={card.thumbnailUrl}
                         imageAlt={card.title}
                         location={card.subtitle || card.location || undefined}
                         imageAspectClass="aspect-[4/3]"

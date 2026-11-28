@@ -1,6 +1,7 @@
 import { FEATURE_DESCRIPTIONS, getSportMeta } from "@/data/sportMeta";
 import { formatDateForDisplay } from "@/lib/date-format";
 import type { Locale } from "@/lib/i18n";
+import { pickListingPhoto, type ListingPhoto } from "@/lib/listing-photo";
 import { isPublishedGroupStatus } from "@/lib/group-status";
 import { supabaseSelect } from "@/lib/supabaseRest";
 import { fetchCourtIdsBySportId } from "@/server/courtSports";
@@ -10,11 +11,6 @@ import type {
   SportFeatureGroup,
   SportPagePayload,
 } from "@/types/sports";
-
-type PhotoRow = {
-  image_url: string | null;
-  is_primary: boolean | null;
-};
 
 type CourtRow = {
   id: string;
@@ -30,7 +26,7 @@ type CourtRow = {
   line_id: string | null;
   website_url: string | null;
   created_at: string | null;
-  court_photos?: PhotoRow[] | null;
+  court_photos?: ListingPhoto[] | null;
 };
 
 type GroupRow = {
@@ -41,7 +37,7 @@ type GroupRow = {
   created_at: string | null;
   play_format?: "single" | "double" | null;
   allow_walk_in: boolean | null;
-  group_photos?: PhotoRow[] | null;
+  group_photos?: ListingPhoto[] | null;
   group_sessions?: {
     day: string;
     start_time: string | null;
@@ -97,20 +93,6 @@ function compactDetails(details: Array<string | null | undefined>): string[] {
   return details.filter((item): item is string => Boolean(item && item.trim()));
 }
 
-function pickPrimaryPhoto(
-  photos: PhotoRow[] | null | undefined,
-  fallback: string,
-) {
-  if (!photos || photos.length === 0) {
-    return fallback;
-  }
-  return (
-    photos.find((photo) => photo.is_primary)?.image_url ??
-    photos[0]?.image_url ??
-    fallback
-  );
-}
-
 function mapCourts(
   rows: CourtRow[],
   fallbackImage: string,
@@ -118,7 +100,7 @@ function mapCourts(
 ): SportFeatureCard[] {
   return rows.map((court) => {
     const location = compactDetails([court.province, court.district]).join(" · ");
-    const imageUrl = pickPrimaryPhoto(court.court_photos, fallbackImage);
+    const photo = pickListingPhoto(court.court_photos);
     return {
       title: court.name ?? "Unnamed court",
       subtitle: location || "",
@@ -126,7 +108,8 @@ function mapCourts(
         court.description,
         court.line_id ? `Line: ${court.line_id}` : null,
       ]),
-      imageUrl,
+      imageUrl: photo?.image_url ?? fallbackImage,
+      thumbnailUrl: photo?.thumbnail_url,
       location,
       badgeLabel: court.province ?? undefined,
       href: `/courts/${court.id}?sport=${encodeURIComponent(sportCode)}`,
@@ -141,7 +124,7 @@ function mapGroups(
   return rows
     .filter((group) => isPublishedGroupStatus(group.status))
     .map((group) => {
-    const imageUrl = pickPrimaryPhoto(group.group_photos, fallbackImage);
+    const photo = pickListingPhoto(group.group_photos);
     const sessions =
       group.group_sessions?.map((session) => ({
         day: session.day,
@@ -155,7 +138,8 @@ function mapGroups(
       title: group.name ?? "Untitled group",
       subtitle: "",
       details: compactDetails([group.description]),
-      imageUrl,
+      imageUrl: photo?.image_url ?? fallbackImage,
+      thumbnailUrl: photo?.thumbnail_url,
       location: undefined,
       badgeLabel: "COMMUNITY",
       href: `/groups/${group.id}`,
@@ -256,7 +240,7 @@ export async function buildSportPagePayload(
     const courtIdsPromise = fetchCourtIdsBySportId(sportId);
     const groupsPromise = supabaseSelect<GroupRow>("groups", {
       select:
-        "id,name,description,status,created_at,play_format,allow_walk_in,group_photos(image_url,is_primary),group_sessions(day,start_time,end_time,courts(id,name))",
+        "id,name,description,status,created_at,play_format,allow_walk_in,group_photos(image_url,is_primary,thumbnail_url),group_sessions(day,start_time,end_time,courts(id,name))",
       sport_id: `eq.${sportId}`,
       status: "eq.published",
       order: "updated_at.desc.nullslast",
@@ -288,7 +272,7 @@ export async function buildSportPagePayload(
     const courtsPromise = courtIdsPromise.then((multiSportCourtIds) => {
       const courtParams: Record<string, string> = {
         select:
-          "id,name,description,address,district,province,district_id,province_id,price_note,phone,line_id,website_url,created_at,court_photos(image_url,is_primary)",
+          "id,name,description,address,district,province,district_id,province_id,price_note,phone,line_id,website_url,created_at,court_photos(image_url,is_primary,thumbnail_url)",
         is_active: "eq.true",
         order: "created_at.desc",
         limit: FINDER_PREVIEW_LIMIT,
