@@ -14,14 +14,14 @@ const photoExtensions: Record<string, string> = {
 };
 const thumbnailMaxBytes = 80 * 1024;
 
-export async function createListingThumbnail(buffer: Buffer) {
+export async function createListingThumbnail(buffer: Buffer, maximumBytes = thumbnailMaxBytes) {
   const image = sharp(buffer, { limitInputPixels: 32_000_000 }).rotate();
   for (const [size, quality] of [[768, 70], [576, 60], [384, 48]]) {
     const thumbnail = await image.clone()
       .resize({ width: size, height: size, fit: "inside", withoutEnlargement: true })
       .webp({ quality })
       .toBuffer();
-    if (thumbnail.byteLength <= thumbnailMaxBytes) return thumbnail;
+    if (thumbnail.byteLength <= Math.min(maximumBytes, thumbnailMaxBytes)) return thumbnail;
   }
   return null;
 }

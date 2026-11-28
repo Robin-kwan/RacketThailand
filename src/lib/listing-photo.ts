@@ -15,14 +15,15 @@ export function isListingThumbnail(source: string, thumbnail: string) {
   try {
     const original = new URL(source);
     const variant = new URL(thumbnail);
+    const photoExtension = /\.(jpe?g|png|webp)$/i;
     return (
       original.origin === new URL(storageUrl).origin &&
       variant.origin === original.origin &&
       !variant.search &&
       !variant.hash &&
       original.pathname.startsWith("/storage/v1/object/public/") &&
-      /\.(jpg|png|webp)$/.test(original.pathname) &&
-      variant.pathname === original.pathname.replace(/\.(jpg|png|webp)$/, ".thumbnail.webp")
+      photoExtension.test(original.pathname) &&
+      variant.pathname === original.pathname.replace(photoExtension, ".thumbnail.webp")
     );
   } catch {
     return false;
